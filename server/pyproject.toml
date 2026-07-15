@@ -16,4 +16,7 @@ dependencies = [
     "python-multipart",
     "python-dotenv",
     "pypdf",
+    "langchain-core>=1.4.9",
+    "langchain-text-splitters>=1.1.2",
+    "langchain-chroma>=1.1.0",
 ]

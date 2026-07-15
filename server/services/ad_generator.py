@@ -1,10 +1,10 @@
 from langchain_ollama import ChatOllama
-from langchain.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnablePassthrough
-from app.services.vectorstore import get_vectorstore
-from app.core.config import settings
-from app.schemas.ad import AdRequest, AdResponse
+from services.vectorstore import get_vectorstore
+from config import settings
+from schemas.ad import AdRequest, AdResponse
 import json
 
 SYSTEM_PROMPT = """You are a senior pharmaceutical marketing copywriter. \
@@ -67,3 +67,36 @@ def generate_ad(request: AdRequest) -> AdResponse:
         disclaimer=parsed.get("disclaimer", "Consult a healthcare provider before use."),
         sources=sources
     )
+
+
+async def generate_ad_stream(request: AdRequest):
+    vectorstore = get_vectorstore()
+    retriever = vectorstore.as_retriever(search_kwargs={"k": 2})
+
+    retrieved_docs = await retriever.ainvoke(request.product_name)
+    context = format_docs(retrieved_docs)
+
+    llm = ChatOllama(
+        model=settings.OLLAMA_MODEL,
+        base_url=settings.OLLAMA_BASE_URL,
+        temperature=0.4,
+    )
+
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", SYSTEM_PROMPT.replace("Return valid JSON with keys: headline, body, disclaimer.", "")),
+        ("human", USER_PROMPT)
+    ])
+
+    chain = prompt | llm | StrOutputParser()
+
+    async for chunk in chain.astream({
+        "context": context,
+        "product_name": request.product_name,
+        "target_audience": request.target_audience,
+        "tone": request.tone,
+        "channel": request.channel,
+        "max_length": request.max_length
+    }):
+        yield f"data: {json.dumps({'token': chunk})}\n\n"
+
+    yield f"data: {json.dumps({'done': True})}\n\n"

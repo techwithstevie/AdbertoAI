@@ -1,9 +1,10 @@
 from langchain_ollama import OllamaEmbeddings
-from langchain_community.vectorstores import Chroma
+from langchain_chroma import Chroma
 from langchain_community.document_loaders import PyPDFLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from app.core.config import settings
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from config import settings
 import os
+import time
 
 def get_embeddings():
     return OllamaEmbeddings(
@@ -19,15 +20,21 @@ def get_vectorstore():
     )
 
 def ingest_pdf(file_path: str) -> int:
+    t0 = time.time()
     loader = PyPDFLoader(file_path)
     documents = loader.load()
+    t1 = time.time()
 
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=800,
-        chunk_overlap=100
+        chunk_size=600,
+        chunk_overlap=80
     )
     chunks = splitter.split_documents(documents)
+    t2 = time.time()
 
     vectorstore = get_vectorstore()
     vectorstore.add_documents(chunks)
+    t3 = time.time()
+
+    print(f"Load: {t1-t0:.2f}s, Split: {t2-t1:.2f}s, Embed+Add: {t3-t2:.2f}s")
     return len(chunks)
