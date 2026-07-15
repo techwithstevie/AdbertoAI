@@ -1,0 +1,19 @@
+[project]
+name = "server"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "langchain",
+    "langchain-community",
+    "langchain-ollama",
+    "chromadb",
+    "pydantic",
+    "pydantic-settings",
+    "python-multipart",
+    "python-dotenv",
+    "pypdf",
+]
